@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Current Affairs Portal — Politics · Sports · Science</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#9aa4b2;--accent:#60a5fa}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{background:linear-gradient(180deg,#071025 0%,#071226 60%);color:#e6eef6;padding:20px}
+    .container{max-width:1100px;margin:0 auto}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    h1{margin:0;font-size:20px}
+    nav{display:flex;gap:8px}
+    .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit;padding:8px 10px;border-radius:8px;cursor:pointer}
+    .grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:16px}
+    .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    .categories{display:flex;gap:8px;margin:10px 0}
+    .chip{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02);cursor:pointer}
+    .chip.active{background:linear-gradient(90deg,var(--accent),#34d399);color:#042f2e}
+    .list{list-style:none;padding:0;margin:0}
+    .item{padding:12px;border-radius:10px;margin-bottom:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);}
+    .meta{font-size:12px;color:var(--muted)}
+    .admin-panel{display:none}
+    .admin-panel.open{display:block}
+    form .row{display:flex;gap:8px}
+    input,textarea,select{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .small{font-size:13px;color:var(--muted)}
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Current Affairs Portal</h1>
+        <div class="small">Categorized live-style portal with lightweight admin for content upload</div>
+      </div>
+
+      <nav>
+        <button class="btn" id="openAdminBtn">Admin</button>
+        <button class="btn" id="refreshBtn">Refresh</button>
+      </nav>
+    </header>
+
+    <div class="grid">
+      <main class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h2 id="sectionTitle">All Updates</h2>
+          <div class="small">Showing <span id="count">0</span> posts</div>
+        </div>
+
+        <div class="categories" id="filters">
+          <div class="chip active" data-cat="all">All</div>
+          <div class="chip" data-cat="politics">Politics</div>
+          <div class="chip" data-cat="sports">Sports</div>
+          <div class="chip" data-cat="science">Science</div>
+        </div>
+
+        <ul class="list" id="postsList">
+          <!-- posts injected here -->
+        </ul>
+      </main>
+
+      <aside class="card">
+        <h3>Trending (simulated)</h3>
+        <ul class="list" id="trendingList">
+        </ul>
+
+        <div style="margin-top:12px">
+          <h4>Quick Stats</h4>
+          <div class="small">Total posts: <span id="totalPosts">0</span></div>
+          <div class="small">Last publish: <span id="lastPub">—</span></div>
+        </div>
+
+        <div style="margin-top:12px">
+          <h4>Admin</h4>
+          <div class="small">Use the Admin button to open the publisher (password-protected).</div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="card admin-panel" id="adminPanel">
+      <h3>Admin Panel — Publish Article</h3>
+      <div class="small">Simple password: <strong>letmein</strong> (change before deploying). This demo stores posts in <code>localStorage</code>. See server snippet below for a real backend.</div>
+
+      <form id="publishForm">
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <input placeholder="Admin password" id="adminPass" type="password" required style="width:180px;flex:0 0 auto" />
+          <input placeholder="Title" id="title" required />
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <select id="category">
+            <option value="politics">Politics</option>
+            <option value="sports">Sports</option>
+            <option value="science">Science</option>
+          </select>
+          <input id="tags" placeholder="comma-separated tags" />
+        </div>
+
+        <div style="margin-top:8px">
+          <input id="imageInput" type="file" accept="image/*" />
+          <div id="imgPreview" style="margin-top:8px"></div>
+        </div>
+
+        <div style="margin-top:8px">
+          <textarea id="content" rows="6" placeholder="Article body (supports basic markdown)" required></textarea>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+          <button class="btn" type="submit">Publish</button>
+          <button class="btn" type="button" id="closeAdminBtn">Close</button>
+          <div class="small" style="margin-left:8px">Preview will render below after publish.</div>
+        </div>
+      </form>
+
+      <div id="previewArea" style="margin-top:12px"></div>
+
+      <hr style="margin-top:12px" />
+      <h4>Optional Node backend (save as server.js)</h4>
+      <pre style="font-size:12px;white-space:pre-wrap;background:#071226;padding:10px;border-radius:8px;color:#9aa4b2">// Minimal Express endpoint to accept posts
+// npm i express body-parser cors
+const express = require('express');
+const bodyParser = require('body-parser');
+const cors = require('cors');
+const app = express();
+app.use(cors());
+app.use(bodyParser.json({ limit: '5mb' }));
+const POSTS = [];
+app.post('/api/posts', (req, res) => {
+  const p = req.body; p.id = Date.now(); POSTS.unshift(p);
+  res.json({ ok: true, post: p });
+});
+app.get('/api/posts', (req, res) => res.json(POSTS));
+app.listen(3000, ()=>console.log('API listening on http://localhost:3000'));</pre>
+
+    </section>
+
+    <footer>
+      <div class="small">This is a single-file demo: front-end listing + localStorage-backed admin. I can convert to React, add server-side storage, authentication, or deploy scripts — say which and I'll update.</div>
+    </footer>
+  </div>
+
+  <script>
+    // Lightweight front-end logic
+    const DEFAULT_PASSWORD = 'letmein';
+    const POSTS_KEY = 'cap_posts_v1';
+
+    const openAdminBtn = document.getElementById('openAdminBtn');
+    const adminPanel = document.getElementById('adminPanel');
+    const closeAdminBtn = document.getElementById('closeAdminBtn');
+    const publishForm = document.getElementById('publishForm');
+    const postsList = document.getElementById('postsList');
+    const trendingList = document.getElementById('trendingList');
+    const totalPostsEl = document.getElementById('totalPosts');
+    const lastPubEl = document.getElementById('lastPub');
+    const countEl = document.getElementById('count');
+    const sectionTitle = document.getElementById('sectionTitle');
+
+    function loadPosts(){
+      try{
+        const raw = localStorage.getItem(POSTS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      }catch(e){return []}
+    }
+
+    function savePosts(posts){
+      localStorage.setItem(POSTS_KEY, JSON.stringify(posts));
+    }
+
+    function renderPosts(filter='all'){
+      const posts = loadPosts();
+      const filtered = filter === 'all' ? posts : posts.filter(p=>p.category===filter);
+      postsList.innerHTML = '';
+      filtered.forEach(p => {
+        const li = document.createElement('li'); li.className='item';
+        const title = document.createElement('div'); title.innerHTML = `<strong>${escapeHtml(p.title)}</strong>`;
+        const meta = document.createElement('div'); meta.className='meta'; meta.textContent = `${p.category} • ${new Date(p.published).toLocaleString()} • ${p.tags || ''}`;
+        const body = document.createElement('div'); body.style.marginTop='8px'; body.innerHTML = simpleMarkdown(escapeHtml(p.content));
+        if(p.image){ const img = document.createElement('img'); img.src=p.image; img.style.maxWidth='100%'; img.style.borderRadius='8px'; img.style.marginTop='8px'; body.prepend(img); }
+        li.appendChild(title); li.appendChild(meta); li.appendChild(body);
+        postsList.appendChild(li);
+      });
+      countEl.textContent = filtered.length;
+      totalPostsEl.textContent = posts.length;
+      lastPubEl.textContent = posts.length ? new Date(posts[0].published).toLocaleString() : '—';
+    }
+
+    function renderTrending(){
+      const posts = loadPosts();
+      trendingList.innerHTML='';
+      posts.slice(0,5).forEach(p=>{ const li=document.createElement('li'); li.className='item'; li.textContent = p.title; trendingList.appendChild(li); });
+    }
+
+    function escapeHtml(str){ return String(str).replace(/[&<>"']/g, function(s){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[s]; }); }
+    function simpleMarkdown(s){ return s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>'); }
+
+    // Filters
+    document.getElementById('filters').addEventListener('click', (e)=>{
+      const chip = e.target.closest('.chip'); if(!chip) return;
+      document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      const cat = chip.dataset.cat;
+      sectionTitle.textContent = cat === 'all' ? 'All Updates' : (cat.charAt(0).toUpperCase()+cat.slice(1));
+      renderPosts(cat);
+    });
+
+    openAdminBtn.addEventListener('click', ()=>{ adminPanel.classList.toggle('open'); });
+    closeAdminBtn.addEventListener('click', ()=>{ adminPanel.classList.remove('open'); });
+
+    // Image preview handling
+    const imageInput = document.getElementById('imageInput');
+    const imgPreview = document.getElementById('imgPreview');
+    let imageData = null;
+    imageInput.addEventListener('change', async (e)=>{
+      const f = e.target.files[0];
+      if(!f) { imgPreview.innerHTML=''; imageData=null; return; }
+      if(f.size > 2_000_000){ alert('Image too large (2MB max)'); return; }
+      const reader = new FileReader();
+      reader.onload = ()=>{ imageData = reader.result; imgPreview.innerHTML = `<img src="${imageData}" style="max-width:200px;border-radius:8px"/>`; };
+      reader.readAsDataURL(f);
+    });
+
+    // Publish handler (localStorage)
+    publishForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const pass = document.getElementById('adminPass').value;
+      if(pass !== DEFAULT_PASSWORD){ alert('Bad password'); return; }
+      const title = document.getElementById('title').value.trim();
+      const category = document.getElementById('category').value;
+      const tags = document.getElementById('tags').value.trim();
+      const content = document.getElementById('content').value.trim();
+      if(!title || !content){ alert('Title and content required'); return; }
+      const posts = loadPosts();
+      const post = { id: Date.now(), title, category, tags, content, image: imageData, published: new Date().toISOString() };
+      posts.unshift(post);
+      savePosts(posts);
+      renderPosts(document.querySelector('.chip.active').dataset.cat);
+      renderTrending();
+      document.getElementById('previewArea').innerHTML = `<div class="card"><strong>Preview — ${escapeHtml(title)}</strong><div class="meta">${category} • ${new Date(post.published).toLocaleString()}</div><div style="margin-top:8px">${simpleMarkdown(escapeHtml(content))}</div></div>`;
+      publishForm.reset(); imgPreview.innerHTML=''; imageData=null;
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', ()=>{ renderPosts(document.querySelector('.chip.active').dataset.cat); renderTrending(); });
+
+    // Seed with sample content if empty
+    if(loadPosts().length === 0){
+      const sample = [
+        { id:1, title:'Elections Roundup: Key Takeaways', category:'politics', tags:'election,policy', content:'**Highlights** from today\n- Polls updated\n- Major speech by leader', image:null, published:new Date().toISOString() },
+        { id:2, title:'Local Team Wins Championship', category:'sports', tags:'football', content:'A thrilling final ended in penalties.', image:null, published:new Date(Date.now()-3600*1000).toISOString() },
+        { id:3, title:'New Discovery in Quantum Biology', category:'science', tags:'research', content:'Scientists published promising early results.', image:null, published:new Date(Date.now()-7200*1000).toISOString() }
+      ];
+      savePosts(sample);
+    }
+
+    // Initial render
+    renderPosts(); renderTrending();
+  </script>
+</body>
+</html>
